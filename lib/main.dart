@@ -1,6 +1,8 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables, sized_box_for_whitespace
 import 'package:device_preview/device_preview.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'services/word_service.dart';
 
 void main() {
   runApp(
@@ -112,6 +114,92 @@ class _PrincipalViewState extends State<PrincipalView> {
                   //foi validado com sucesso!
                   return null;
                 },
+              ),
+
+              SizedBox(height: 30),
+
+              //
+              // BOTÃO GERAR DOCUMENTO WORD
+              //
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.green.shade100,
+                  foregroundColor: Colors.green.shade900,
+                  minimumSize: Size(double.infinity, 50),
+                ),
+                onPressed: () async {
+                  // Gerar documento Word com os resultados das operações
+                  if (formKey.currentState!.validate()) {
+                    double v1 = double.parse(txtValor1.text);
+                    double v2 = double.parse(txtValor2.text);
+                    double soma = v1 + v2;
+                    double multiplicacao = v1 * v2;
+                    double divisao = v1 / v2;
+
+                    // Mostrar loading
+                    showDialog(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (context) => Center(
+                        child: CircularProgressIndicator(),
+                      ),
+                    );
+
+                    // Gerar documento Word
+                    final caminhoArquivo = await WordService.gerarDocumentoCompleto(
+                      titulo: 'Relatório de Cálculos',
+                      paragrafos: [
+                        'Este documento contém os resultados das operações matemáticas realizadas.',
+                        '',
+                        'Valor 1: $v1',
+                        'Valor 2: $v2',
+                        '',
+                        'Resultados:',
+                        '• Soma: $v1 + $v2 = $soma',
+                        '• Multiplicação: $v1 × $v2 = $multiplicacao',
+                        '• Divisão: $v1 ÷ $v2 = $divisao',
+                      ],
+                      nomeArquivo: 'relatorio_calculos.docx',
+                    );
+
+                    // Fechar loading
+                    Navigator.of(context).pop();
+
+                    if (caminhoArquivo != null) {
+                      // Abrir o documento gerado
+                      await WordService.abrirDocumento(caminhoArquivo);
+                      
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Documento Word gerado com sucesso!'),
+                          backgroundColor: Colors.green,
+                          duration: Duration(seconds: 3),
+                        ),
+                      );
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Erro ao gerar documento Word'),
+                          backgroundColor: Colors.red,
+                          duration: Duration(seconds: 3),
+                        ),
+                      );
+                    }
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Por favor, preencha os campos corretamente'),
+                        backgroundColor: Colors.orange,
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                },
+                icon: Icon(Icons.description),
+                label: Text(
+                  'Gerar Documento Word',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
               ),
 
               SizedBox(height: 30),
